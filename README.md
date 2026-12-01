@@ -19,6 +19,15 @@ npm run dev
 Open the address Vite prints (usually http://localhost:5173).
 Drag to look around, scroll to zoom.
 
+## Controls
+
+- **WASD / arrow keys** — walk the herder (movement is relative
+  to the camera, so W always walks away from you).
+- **Space** — call the herd. Goats within 25 m come to you.
+- **E** — open or close the nearest gate. Goats only cross between
+  paddocks through an open gate, so open one, call the herd, and
+  lead them through.
+
 To make a production build:
 
 ```bash
@@ -37,10 +46,11 @@ src/
   sky.js       — sun, hemisphere light, drifting clouds
   terrain.js   — low-poly pasture, ground-height function
   paddocks.js  — four fenced paddocks with gates and signs
+  goats.js     — the herd: low-poly goats, wander/graze/follow AI
+  herder.js    — the player: movement, herd call, gate controls
 ```
 
 ## Status
 
-Day 1 of 5: skeleton, terrain and paddocks. Goats, herder controls,
-grass, feed and health, market, seasons and polish follow, one system
-at a time.
+Day 2 of 5: goats and herder controls are in. Grass, feed and
+health, market, seasons and polish follow, one system at a time.

@@ -3,12 +3,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createSky, updateSky } from './sky.js';
 import { createTerrain } from './terrain.js';
-import { createPaddocks } from './paddocks.js';
+import { createPaddocks, updateGates } from './paddocks.js';
+import { createHerd } from './goats.js';
+import { createHerder } from './herder.js';
 
 // Pasture Manager — Day 1: skeleton + terrain + paddocks.
+// Day 2: goats with wander/graze/follow AI, the herder (WASD, Space
+// to call, E to work the gates), and gates that open and shut.
 // This file wires the scene together: renderer, camera, lights, sky,
-// terrain and fences. Game systems (goats, grass, feed, market) are
-// added on later days; each lives in its own module under src/.
+// terrain, fences, herd and herder. Each system lives in its own
+// module under src/.
 
 // --- Renderer -------------------------------------------------------
 // antialias smooths the low-poly edges; shadows make the terrain
@@ -54,11 +58,18 @@ const terrain = createTerrain();
 scene.add(terrain);
 
 // --- Paddocks ---------------------------------------------------------
-// Four fenced paddocks (A–D) with gate gaps at the centre crossing
-// and a farm-entrance gate on the south fence. createPaddocks also
-// returns the paddock bounds, which the grass and goat systems use
-// from Day 3 onwards.
-createPaddocks(scene);
+// Four fenced paddocks (A–D) with working gates at the centre
+// crossing and a farm-entrance gate on the south fence.
+// createPaddocks returns the paddock bounds and the gates, which the
+// goat and herder systems use.
+const { paddocks, gates } = createPaddocks(scene);
+
+// --- Herd and herder --------------------------------------------------
+// Six West African Dwarf goats, spread across the paddocks, and the
+// farmer the player moves. The herder sets `called` when the player
+// presses Space; main.js turns that into a herd call.
+const herd = createHerd(scene, paddocks, gates);
+const herder = createHerder(scene, camera, gates);
 
 // --- Resize handling --------------------------------------------------
 window.addEventListener('resize', () => {
@@ -77,6 +88,13 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
   updateSky(sky, delta);
+  herder.update(delta);
+  if (herder.called) {
+    herd.call(herder.group.position);
+    herder.called = false;
+  }
+  herd.update(delta, herder.group.position);
+  updateGates(gates, delta);
   controls.update();
   renderer.render(scene, camera);
 }

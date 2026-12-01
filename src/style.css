@@ -42,3 +42,9 @@ body {
   font-size: 12px;
   opacity: 0.75;
 }
+
+#gate-hint {
+  color: #6b4423;
+  font-weight: 600;
+  opacity: 1;
+}

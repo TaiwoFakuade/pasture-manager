@@ -6,8 +6,9 @@ import { getHeight, PASTURE_HALF } from './terrain.js';
 // The 120 m pasture is divided into quadrants by two cross fences,
 // with an outer fence around the whole field. Each cross fence has a
 // gate gap at the centre crossing, and the south outer fence has a
-// gate gap for the farm entrance. Gates are just gaps for now —
-// opening and closing them is a Day 4 job.
+// gate gap for the farm entrance. Each gap has a real wooden gate,
+// hinged at one end: the herder opens and closes it with E, and
+// goats can only cross between paddocks through an open gate.
 //
 // A fence run is a list of wooden posts (every ~4 m) with two
 // horizontal rails between each pair of posts. Every post and rail
@@ -155,6 +156,100 @@ function addSign(group, x, z, text) {
   group.add(sign);
 }
 
+// --- Gates ------------------------------------------------------------
+// Each fence gap has a wooden gate, hinged at one end, that swings
+// open and shut. The two centre gates are the ones that matter for
+// moving goats between paddocks; the south gate is the farm entrance.
+// A gate is a group whose origin is the hinge post: the panel is
+// built along local +Z and the whole group rotates about Y to open.
+
+const GATE_LENGTH = 5.8;
+const GATE_SWING = 1.8; // radians the gate swings when opened
+
+const gateMaterial = new THREE.MeshStandardMaterial({
+  color: 0x7a5a34,
+  flatShading: true,
+  roughness: 1.0,
+});
+
+// The gate panel: two horizontal rails and three vertical slats,
+// built along local +Z from the hinge, so the panel is GATE_LENGTH
+// long when shut.
+function makeGatePanel() {
+  const panel = new THREE.Group();
+  for (const height of [0.45, 0.9]) {
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.08, GATE_LENGTH),
+      gateMaterial,
+    );
+    rail.position.set(0, height, GATE_LENGTH / 2);
+    rail.castShadow = true;
+    panel.add(rail);
+  }
+  for (const along of [0.9, 2.9, 4.9]) {
+    const slat = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 1.0, 0.08),
+      gateMaterial,
+    );
+    slat.position.set(0, 0.5, along);
+    slat.castShadow = true;
+    panel.add(slat);
+  }
+  return panel;
+}
+
+// One gate: a hinge post plus a panel that swings around it.
+// `closedAngle` is the group's Y rotation when shut (panel lying
+// along the fence line); `openAngle` is the rotation when open.
+// `axis` tells the goats which fence line this gate guards: 'x'
+// for the x = 0 fence, 'z' for the z = 0 fence, 'outer' for the
+// farm entrance, which no paddock crossing uses.
+function addGate(group, id, name, hingeX, hingeZ, closedAngle, openAngle, axis) {
+  const gate = new THREE.Group();
+  gate.position.set(hingeX, getHeight(hingeX, hingeZ), hingeZ);
+  gate.rotation.y = closedAngle;
+
+  const hingePost = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 1.35, 0.18),
+    postMaterial,
+  );
+  hingePost.position.y = 0.675;
+  hingePost.castShadow = true;
+  gate.add(hingePost);
+
+  gate.add(makeGatePanel());
+  group.add(gate);
+
+  return {
+    id,
+    name,
+    axis,
+    x: hingeX,
+    z: hingeZ,
+    group: gate,
+    open: false,
+    angle: closedAngle,
+    closedAngle,
+    openAngle,
+  };
+}
+
+// Flip a gate open or shut. The swing itself is animated by
+// updateGates() each frame.
+export function toggleGate(gate) {
+  gate.open = !gate.open;
+}
+
+// Ease every gate toward its target angle so the swing looks like
+// a swing, not a snap.
+export function updateGates(gates, deltaSeconds) {
+  for (const gate of gates) {
+    const target = gate.open ? gate.openAngle : gate.closedAngle;
+    gate.angle += (target - gate.angle) * Math.min(1, deltaSeconds * 5);
+    gate.group.rotation.y = gate.angle;
+  }
+}
+
 export function createPaddocks(scene) {
   const group = new THREE.Group();
   const H = PASTURE_HALF;
@@ -175,9 +270,21 @@ export function createPaddocks(scene) {
   addSign(group, -30, 30, 'Paddock C');
   addSign(group, 30, 30, 'Paddock D');
 
+  // One gate per gap. The centre gates guard the two cross fences;
+  // the south gate is the farm entrance.
+  const gates = [
+    // Centre gate on the north–south fence (x = 0): panel along z.
+    addGate(group, 'centre-ns', 'Centre gate (north–south)', 0, -3, 0, GATE_SWING, 'x'),
+    // Centre gate on the east–west fence (z = 0): panel along x.
+    addGate(group, 'centre-ew', 'Centre gate (east–west)', -3, 0, Math.PI / 2, Math.PI / 2 - GATE_SWING, 'z'),
+    // Farm entrance on the south fence: panel along x.
+    addGate(group, 'south', 'Farm entrance', -3, H, Math.PI / 2, Math.PI / 2 + GATE_SWING, 'outer'),
+  ];
+
   scene.add(group);
 
-  // Bounds for the grass and goat systems on later days.
+  // Bounds for the grass and goat systems, plus the gates the herder
+  // opens and the goats cross through.
   return {
     paddocks: [
       { name: 'A', minX: -H, maxX: 0, minZ: -H, maxZ: 0 },
@@ -185,5 +292,6 @@ export function createPaddocks(scene) {
       { name: 'C', minX: -H, maxX: 0, minZ: 0, maxZ: H },
       { name: 'D', minX: 0, maxX: H, minZ: 0, maxZ: H },
     ],
+    gates,
   };
 }
