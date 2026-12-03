@@ -27,6 +27,10 @@ Drag to look around, scroll to zoom.
 - **E** — open or close the nearest gate. Goats only cross between
   paddocks through an open gate, so open one, call the herd, and
   lead them through.
+- **1 / 2 / 3** — feed the goats in your paddock: orange peel,
+  oregano or scent leaf. Each supplement has a 20-second cooldown,
+  so pick what the herd needs. Grazing eats the grass down; rest
+  regrows it, so rotate the herd before a paddock goes bare.
 
 To make a production build:
 
@@ -48,9 +52,11 @@ src/
   paddocks.js  — four fenced paddocks with gates and signs
   goats.js     — the herd: low-poly goats, wander/graze/follow AI
   herder.js    — the player: movement, herd call, gate controls
+  grass.js     — grass levels per paddock, eaten by grazing, regrown by rest
+  feed.js      — phytogenic blend, rumen health and methane per goat
 ```
 
 ## Status
 
-Day 2 of 5: goats and herder controls are in. Grass, feed and
-health, market, seasons and polish follow, one system at a time.
+Day 3 of 5: grass, feed and health are in. Market, seasons and
+polish follow, one system at a time.

@@ -210,6 +210,11 @@ function createGoat(scene, paddocks, gates, paddockIndex, x, z) {
     target: new THREE.Vector3(x, 0, z),
     heading: group.rotation.y,
     phase: randomInRange(0, Math.PI * 2), // leg-swing phase
+    // Day 3: rumen health (0..100) and a methane index (0..100,
+    // lower is better). The feed system moves these; the herd
+    // starts healthy, on a rested pasture.
+    health: 85,
+    methane: 40,
   };
 }
 

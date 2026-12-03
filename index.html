@@ -13,6 +13,16 @@
       <p>West African Dwarf goats &middot; four paddocks &middot; one dry season to survive</p>
       <p class="hint">WASD / arrows — walk &middot; Space — call the herd &middot; E — open / close a gate &middot; drag to look &middot; scroll to zoom</p>
       <p id="gate-hint" class="hint"></p>
+      <div id="meters">
+        <div class="meter-row"><span class="meter-label">Herd health</span><div class="meter"><div id="health-bar" class="bar health"></div></div><span id="health-value" class="meter-value"></span></div>
+        <div class="meter-row"><span class="meter-label">Methane</span><div class="meter"><div id="methane-bar" class="bar methane"></div></div><span id="methane-value" class="meter-value"></span></div>
+        <div id="grass-bars"></div>
+      </div>
+      <div id="feed-panel">
+        <p class="feed-title">Phytogenic blend — feed the goats in your paddock</p>
+        <div id="feed-buttons"></div>
+        <p id="feed-message" class="hint"></p>
+      </div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
