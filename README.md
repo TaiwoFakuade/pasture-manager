@@ -9,7 +9,15 @@ methane, sell goats at market, and survive the dry season.
 Win by reaching the season profit target. Lose if the herd's health
 collapses or the money runs out.
 
+![Pasture Manager gameplay](screenshot.png)
+
 ## Play it
+
+**▶ Play in your browser: [taiwofakuade.github.io/pasture-manager](https://taiwofakuade.github.io/pasture-manager/)**
+— no install. Your season autosaves in the browser, so you can
+close the tab and continue where you left off.
+
+Or run it locally:
 
 ```bash
 npm install
@@ -29,8 +37,15 @@ Drag to look around, scroll to zoom.
   lead them through.
 - **1 / 2 / 3** — feed the goats in your paddock: orange peel,
   oregano or scent leaf. Each supplement has a 20-second cooldown,
-  so pick what the herd needs. Grazing eats the grass down; rest
-  regrows it, so rotate the herd before a paddock goes bare.
+  so pick what the herd needs. Feeding costs ₦300, so spend it
+  where it counts. Grazing eats the grass down; rest regrows it, so rotate the herd before a paddock goes bare.
+- **4 / 5** — sell a goat / buy a goat, but only on market day.
+  The market opens for 25 seconds every 100 seconds, and prices
+  move with demand each time. A healthy goat sells for more; a
+  young goat costs ₦35,000 before demand. Win by reaching
+  ₦150,000; lose if the herd is gone or its health collapses.
+- **P** — pause. **M** — sound on/off. The season autosaves
+  every few seconds; reopening the game offers to continue it.
 
 To make a production build:
 
@@ -54,9 +69,14 @@ src/
   herder.js    — the player: movement, herd call, gate controls
   grass.js     — grass levels per paddock, eaten by grazing, regrown by rest
   feed.js      — phytogenic blend, rumen health and methane per goat
+  economy.js   — market days, money, buying and selling goats
+  seasons.js   — wet/dry cycle, dry-season squeeze, sky tint
+  sound.js     — synthesized effects (bleats, chimes, market bell)
+  save.js      — one-slot autosave in localStorage
 ```
 
 ## Status
 
-Day 3 of 5: grass, feed and health are in. Market, seasons and
-polish follow, one system at a time.
+Complete and playable start to finish: herd AI, paddock rotation,
+grass and phytogenic feeding, market economy, wet/dry seasons,
+win/lose, sound, pause and an autosaved season.

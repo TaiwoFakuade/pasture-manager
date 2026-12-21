@@ -78,7 +78,7 @@ export function createSky(scene) {
     clouds.push(cloud);
   }
 
-  return { clouds };
+  return { clouds, sun };
 }
 
 // Clouds drift slowly east and wrap around when they leave the area.

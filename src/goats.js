@@ -346,6 +346,59 @@ export function createHerd(scene, paddocks, gates) {
 
   return {
     goats,
+    // Add a young goat to the herd in one paddock. Used by the
+    // market when the player buys. It starts healthy, at 80.
+    addGoat(paddockIndex, x, z) {
+      const goat = createGoat(scene, paddocks, gates, paddockIndex, x, z);
+      goat.health = 80;
+      goat.methane = 40;
+      goats.push(goat);
+      return goat;
+    },
+    // Take the goat nearest `position` (within maxDistance) out of
+    // the herd and the scene. Used by the market when the player
+    // sells. Returns the goat, or null when none is close enough.
+    removeNearest(position, maxDistance) {
+      let nearest = null;
+      let nearestDist = maxDistance;
+      for (const goat of goats) {
+        const dist = Math.hypot(
+          goat.group.position.x - position.x,
+          goat.group.position.z - position.z,
+        );
+        if (dist < nearestDist) {
+          nearest = goat;
+          nearestDist = dist;
+        }
+      }
+      if (!nearest) return null;
+      scene.remove(nearest.group);
+      goats.splice(goats.indexOf(nearest), 1);
+      return nearest;
+    },
+    // Save-game snapshot: every goat's paddock, position and
+    // rumen numbers. Coats are re-rolled on restore — the herd
+    // is the same animals where it counts.
+    snapshot() {
+      return goats.map((goat) => ({
+        paddock: goat.paddock,
+        x: goat.group.position.x,
+        z: goat.group.position.z,
+        health: goat.health,
+        methane: goat.methane,
+      }));
+    },
+    restore(savedGoats) {
+      for (const goat of goats) scene.remove(goat.group);
+      goats.length = 0;
+      for (const saved of savedGoats.slice(0, 10)) {
+        const paddockIndex = Math.min(Math.max(saved.paddock ?? 0, 0), paddocks.length - 1);
+        const goat = createGoat(scene, paddocks, gates, paddockIndex, saved.x ?? 0, saved.z ?? 0);
+        goat.health = saved.health ?? 85;
+        goat.methane = saved.methane ?? 40;
+        goats.push(goat);
+      }
+    },
     // Call the herd: every goat close enough to the herder starts
     // following. Goats further away carry on with their own day.
     call(position) {

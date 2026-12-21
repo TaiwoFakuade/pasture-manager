@@ -2,8 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Pasture Manager — a 3D goat grazing sim. Manage West African Dwarf goats across four paddocks, feed a phytogenic blend, trade at market, and survive the dry season." />
     <title>Pasture Manager — 3D Goat Grazing Sim</title>
   </head>
   <body>
@@ -11,9 +12,11 @@
     <div id="hud">
       <h1>Pasture Manager</h1>
       <p>West African Dwarf goats &middot; four paddocks &middot; one dry season to survive</p>
-      <p class="hint">WASD / arrows — walk &middot; Space — call the herd &middot; E — open / close a gate &middot; drag to look &middot; scroll to zoom</p>
+      <p class="hint">WASD / arrows — walk &middot; Space — call the herd &middot; E — open / close a gate &middot; 4 — sell a goat &middot; 5 — buy a goat &middot; P — pause &middot; M — sound &middot; drag to look &middot; scroll to zoom</p>
       <p id="gate-hint" class="hint"></p>
       <div id="meters">
+        <div class="meter-row"><span class="meter-label">Money</span><span id="money-value" class="money-value"></span><span id="target-value" class="meter-value wide"></span></div>
+        <div class="meter-row"><span class="meter-label">Season</span><span id="season-value" class="season-value"></span></div>
         <div class="meter-row"><span class="meter-label">Herd health</span><div class="meter"><div id="health-bar" class="bar health"></div></div><span id="health-value" class="meter-value"></span></div>
         <div class="meter-row"><span class="meter-label">Methane</span><div class="meter"><div id="methane-bar" class="bar methane"></div></div><span id="methane-value" class="meter-value"></span></div>
         <div id="grass-bars"></div>
@@ -22,6 +25,51 @@
         <p class="feed-title">Phytogenic blend — feed the goats in your paddock</p>
         <div id="feed-buttons"></div>
         <p id="feed-message" class="hint"></p>
+      </div>
+      <div id="market-panel">
+        <p class="feed-title">Market day — <span id="market-status"></span></p>
+        <div id="market-buttons">
+          <button type="button" id="sell-button">Sell a goat</button>
+          <button type="button" id="buy-button">Buy a goat</button>
+        </div>
+        <p id="market-message" class="hint"></p>
+      </div>
+      <div id="sound-panel">
+        <button type="button" id="sound-button">Sound: on</button>
+      </div>
+    </div>
+    <div id="start-screen">
+      <div id="start-card">
+        <h2>🐐 Pasture Manager</h2>
+        <p>Manage a herd of West African Dwarf goats across four paddocks.
+          Rotate them so the grass regrows, feed the phytogenic blend —
+          orange peel, oregano, scent leaf — to keep rumens healthy and
+          methane down, trade on market day, and survive the dry season.</p>
+        <p><strong>Win:</strong> reach ₦150,000. <strong>Lose:</strong> the herd is gone,
+          or its health collapses.</p>
+        <p class="hint">WASD / arrows — walk &middot; Space — call the herd &middot;
+          E — gate &middot; 1/2/3 — feed &middot; 4/5 — sell / buy on market day &middot;
+          P — pause &middot; M — sound &middot; drag to look &middot; scroll to zoom</p>
+        <p id="save-summary" class="hint" hidden></p>
+        <div id="start-buttons">
+          <button type="button" id="continue-button" hidden>Continue season</button>
+          <button type="button" id="start-button">Start new season</button>
+        </div>
+        <p class="hint">Your season autosaves in this browser.</p>
+      </div>
+    </div>
+    <div id="pause-screen" hidden>
+      <div id="pause-card">
+        <h2>Paused</h2>
+        <p class="hint">Press P to keep herding.</p>
+      </div>
+    </div>
+    <div id="end-screen" hidden>
+      <div id="end-card">
+        <h2 id="end-title"></h2>
+        <p id="end-reason"></p>
+        <p id="end-stats" class="hint"></p>
+        <button type="button" id="play-again-button">Play again</button>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

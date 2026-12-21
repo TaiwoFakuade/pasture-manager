@@ -8,6 +8,10 @@ import { createHerd } from './goats.js';
 import { createHerder } from './herder.js';
 import { createGrass } from './grass.js';
 import { createFeed, SUPPLEMENTS, paddockIndexAt } from './feed.js';
+import { createEconomy, formatNaira } from './economy.js';
+import { createSeasons } from './seasons.js';
+import { createSound } from './sound.js';
+import { saveGame, loadGame, clearSave } from './save.js';
 
 // Pasture Manager — Day 1: skeleton + terrain + paddocks.
 // Day 2: goats with wander/graze/follow AI, the herder (WASD, Space
@@ -15,6 +19,10 @@ import { createFeed, SUPPLEMENTS, paddockIndexAt } from './feed.js';
 // Day 3: grass that grazing eats down and rest regrows, and the
 // phytogenic feed blend (orange peel, oregano, scent leaf) with
 // rumen-health and methane meters per goat, shown in the HUD.
+// Day 4: market days with moving prices, money and the profit
+// target, and the wet/dry season cycle with win and lose screens.
+// Day 5: polish — a start screen, pause, synthesized sound, and
+// an autosaved season you can continue where you left off.
 // This file wires the scene together: renderer, camera, lights, sky,
 // terrain, fences, herd and herder. Each system lives in its own
 // module under src/.
@@ -82,6 +90,19 @@ const herder = createHerder(scene, camera, gates);
 const grass = createGrass(scene, paddocks);
 const feed = createFeed(paddocks);
 
+// Day 4: the market and the seasons. The economy holds the money
+// and the profit target; the seasons run the wet/dry cycle and
+// turn the sky dry when the rains stop.
+const economy = createEconomy();
+const seasons = createSeasons(scene, sky);
+const sound = createSound();
+
+// Day 5 game flow: the start screen ('menu') over a living
+// pasture, then 'playing', with 'paused' on P. The season only
+// advances while playing, so the market clock never runs behind
+// the title card.
+let mode = 'menu';
+
 // --- HUD: grass bars, herd meters, feed buttons -------------------
 // The grass bars are built once (one per paddock); the feed buttons
 // once per supplement. updateHud() only moves the bar widths and
@@ -111,10 +132,148 @@ const methaneBar = document.querySelector('#methane-bar');
 const methaneValue = document.querySelector('#methane-value');
 const feedMessage = document.querySelector('#feed-message');
 const feedButtons = document.querySelector('#feed-buttons');
+const moneyValue = document.querySelector('#money-value');
+const targetValue = document.querySelector('#target-value');
+const seasonValue = document.querySelector('#season-value');
+const marketStatus = document.querySelector('#market-status');
+const marketMessage = document.querySelector('#market-message');
+const sellButton = document.querySelector('#sell-button');
+const buyButton = document.querySelector('#buy-button');
+const endScreen = document.querySelector('#end-screen');
+const endTitle = document.querySelector('#end-title');
+const endReason = document.querySelector('#end-reason');
+const endStats = document.querySelector('#end-stats');
+let gameOver = false;
+
+document.querySelector('#play-again-button').addEventListener('click', () => {
+  clearSave();
+  window.location.reload();
+});
+
+// --- Day 5: start screen, pause, sound toggle, autosave ---------
+const startScreen = document.querySelector('#start-screen');
+const pauseScreen = document.querySelector('#pause-screen');
+const continueButton = document.querySelector('#continue-button');
+const saveSummary = document.querySelector('#save-summary');
+const soundButton = document.querySelector('#sound-button');
+
+function refreshSoundButton() {
+  soundButton.textContent = sound.muted ? 'Sound: off' : 'Sound: on';
+}
+refreshSoundButton();
+
+function toggleSound() {
+  sound.toggleMute();
+  refreshSoundButton();
+  if (!sound.muted) sound.chime();
+}
+soundButton.addEventListener('click', toggleSound);
+
+// Snapshot the whole season for the save slot.
+function snapshotGame() {
+  return {
+    ...economy.snapshot(),
+    ...seasons.snapshot(),
+    grassLevels: [...grass.levels],
+    goats: herd.snapshot(),
+    herder: { x: herder.group.position.x, z: herder.group.position.z },
+  };
+}
+
+function autosave() {
+  if (mode === 'playing' && !gameOver) saveGame(snapshotGame());
+}
+window.addEventListener('beforeunload', autosave);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) autosave();
+});
+
+// A saved season from an earlier visit? Offer to continue it,
+// with enough detail to recognise it.
+const savedGame = loadGame();
+if (savedGame) {
+  continueButton.hidden = false;
+  saveSummary.hidden = false;
+  const year = Math.floor((savedGame.seasonIndex ?? 0) / 2) + 1;
+  const seasonName = (savedGame.seasonIndex ?? 0) % 2 === 0 ? 'Wet season' : 'Dry season';
+  saveSummary.textContent = `Saved season: ${formatNaira(savedGame.money)} · ${savedGame.goats.length} goats · ${seasonName}, Year ${year}.`;
+}
+
+function beginPlaying() {
+  startScreen.hidden = true;
+  mode = 'playing';
+  sound.bleat();
+  updateHud();
+}
+
+document.querySelector('#start-button').addEventListener('click', () => {
+  clearSave();
+  beginPlaying();
+});
+
+continueButton.addEventListener('click', () => {
+  if (!savedGame) return;
+  economy.restore(savedGame);
+  seasons.restore(savedGame);
+  grass.levels.splice(0, grass.levels.length, ...savedGame.grassLevels);
+  herd.restore(savedGame.goats);
+  if (savedGame.herder) {
+    herder.group.position.x = savedGame.herder.x;
+    herder.group.position.z = savedGame.herder.z;
+  }
+  beginPlaying();
+});
+
+function togglePause() {
+  if (mode === 'playing') {
+    mode = 'paused';
+    pauseScreen.hidden = false;
+    autosave();
+  } else if (mode === 'paused') {
+    mode = 'playing';
+    pauseScreen.hidden = true;
+  }
+}
+
+function sellHere() {
+  if (mode !== 'playing') return;
+  const before = economy.money;
+  economy.sellNearest(herd, herder.group.position);
+  if (economy.money !== before) sound.coin();
+  updateHud();
+}
+
+function buyHere() {
+  if (mode !== 'playing') return;
+  const before = economy.money;
+  const paddockIndex = paddockIndexAt(paddocks, herder.group.position.x, herder.group.position.z);
+  economy.buyGoat(herd, paddocks, herder.group.position, paddockIndex);
+  if (economy.money !== before) sound.coin();
+  updateHud();
+}
+
+sellButton.addEventListener('click', sellHere);
+buyButton.addEventListener('click', buyHere);
 
 function feedHere(supplementId) {
+  if (mode !== 'playing') return;
   const paddockIndex = paddockIndexAt(paddocks, herder.group.position.x, herder.group.position.z);
+  // Feeding costs money, and only a feed that actually happens is
+  // charged: check the paddock, the goats and the cooldown first,
+  // so a failed feed never takes the player's money.
+  const fed = paddockIndex >= 0
+    ? herd.goats.filter((goat) => goat.paddock === paddockIndex)
+    : [];
+  const coolingDown = feed.summary(herd.goats).cooldowns[supplementId] > 0;
+  if (paddockIndex >= 0 && fed.length > 0 && !coolingDown && !economy.spend(economy.feedCost)) {
+    feed.message = `Feeding costs ${formatNaira(economy.feedCost)} — you have ${formatNaira(economy.money)}.`;
+    updateHud();
+    return;
+  }
   feed.feedInPaddock(paddockIndex, supplementId, herd.goats);
+  // A feed that happened starts its cooldown — chime for that,
+  // stay quiet for the refusals the message already explains.
+  if (feed.summary(herd.goats).cooldowns[supplementId] > 0) sound.chime();
   updateHud();
 }
 
@@ -146,13 +305,45 @@ function updateHud() {
       ? `${supplement.name} (${Math.ceil(remaining)}s)`
       : `${supplement.key}. ${supplement.name}`;
   });
+  moneyValue.textContent = formatNaira(economy.money);
+  targetValue.textContent = `target ${formatNaira(economy.target)}`;
+  seasonValue.textContent = seasons.status();
+  marketStatus.textContent = economy.marketStatus();
+  marketMessage.textContent = economy.message;
+  sellButton.disabled = !economy.marketOpen;
+  sellButton.textContent = `4. Sell a goat (${formatNaira(economy.sellPrice)})`;
+  buyButton.disabled = !economy.marketOpen;
+  buyButton.textContent = `5. Buy a goat (${formatNaira(economy.buyPrice)})`;
+  // Win or lose? Once the season ends the overlay takes over and
+  // the world stops — the pasture stays visible behind it.
+  if (!gameOver) {
+    const end = economy.checkEnd(herd.goats);
+    if (end) {
+      gameOver = true;
+      clearSave();
+      if (end.result === 'win') sound.win();
+      else sound.lose();
+      endTitle.textContent = end.result === 'win' ? 'Season complete — you made it!' : 'Season over';
+      endReason.textContent = end.reason;
+      endStats.textContent = `Money ${formatNaira(economy.money)} · Herd ${herd.goats.length} goats · Avg health ${Math.round(summary.health)}% · ${seasons.name}, Year ${seasons.seasonNumber}`;
+      endScreen.hidden = false;
+    }
+  }
 }
 
 // Keys 1, 2 and 3 feed the goats in the herder's paddock.
+// Keys 4 and 5 trade at the market when it is open.
+// P pauses, M toggles sound.
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
+  const key = event.key.toLowerCase();
+  if (key === 'p') togglePause();
+  if (key === 'm') toggleSound();
+  if (mode !== 'playing') return;
   const supplement = SUPPLEMENTS.find((s) => s.key === event.key);
   if (supplement) feedHere(supplement.id);
+  if (event.key === '4') sellHere();
+  if (event.key === '5') buyHere();
 });
 
 updateHud();
@@ -170,19 +361,50 @@ window.addEventListener('resize', () => {
 // things (clouds, later goats) advance by.
 const clock = new THREE.Clock();
 let hudTimer = 0;
+let saveTimer = 0;
+let marketWasOpen = false;
+let gateStates = gates.map((gate) => gate.open);
 
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
   updateSky(sky, delta);
-  herder.update(delta);
-  if (herder.called) {
-    herd.call(herder.group.position);
-    herder.called = false;
+  if (mode === 'menu') {
+    // Behind the title card the pasture lives: goats wander and
+    // graze, clouds drift, but no clock runs against the player.
+    herd.update(delta, herder.group.position);
+  } else if (mode === 'playing' && !gameOver) {
+    herder.update(delta);
+    if (herder.called) {
+      herd.call(herder.group.position);
+      herder.called = false;
+      sound.bleat();
+    }
+    herd.update(delta, herder.group.position);
+    // The dry season slows regrowth: the same seconds pass, but
+    // the grass comes back at half speed. (Eating slows with it —
+    // a dry paddock has less to eat in the first place.)
+    grass.update(delta * seasons.grassFactor, herd.goats);
+    feed.update(delta, herd.goats, grass.levels);
+    seasons.update(delta, herd.goats);
+    economy.update(delta);
+    // Market bell the moment market day opens.
+    if (economy.marketOpen && !marketWasOpen) sound.bell();
+    marketWasOpen = economy.marketOpen;
+    // Autosave the season every few seconds.
+    saveTimer += delta;
+    if (saveTimer >= 5) {
+      autosave();
+      saveTimer = 0;
+    }
   }
-  herd.update(delta, herder.group.position);
-  grass.update(delta, herd.goats);
-  feed.update(delta, herd.goats, grass.levels);
+  // A wooden knock whenever a gate flips, in any mode.
+  gates.forEach((gate, i) => {
+    if (gate.open !== gateStates[i]) {
+      gateStates[i] = gate.open;
+      if (mode === 'playing') sound.knock();
+    }
+  });
   updateGates(gates, delta);
   // The HUD is text and bar widths — four refreshes a second is
   // plenty, and it keeps the DOM out of the frame budget.

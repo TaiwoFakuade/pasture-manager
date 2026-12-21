@@ -100,10 +100,106 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.meter-value.wide {
+  width: auto;
+  flex: 1;
+  text-align: left;
+  opacity: 0.75;
+}
+
+.money-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.season-value {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 #feed-panel {
   margin-top: 12px;
   width: 300px;
   pointer-events: auto;
+}
+
+#market-panel {
+  margin-top: 12px;
+  width: 300px;
+  pointer-events: auto;
+}
+
+#market-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+#market-buttons button,
+#end-card button {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #1d2b16;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(29, 43, 22, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#market-buttons button:hover,
+#end-card button:hover {
+  background: #fff;
+}
+
+#market-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#market-message {
+  margin-top: 6px;
+}
+
+/* End-of-season overlay: dims the pasture and shows the result. */
+#end-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 43, 22, 0.55);
+}
+
+#end-screen[hidden] {
+  display: none;
+}
+
+#end-card {
+  width: 340px;
+  padding: 24px;
+  text-align: center;
+  color: #1d2b16;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+}
+
+#end-card h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+#end-card p {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+#end-card button {
+  margin-top: 18px;
+  padding: 10px 20px;
+  font-size: 14px;
 }
 
 .feed-title {
@@ -140,4 +236,111 @@ body {
 
 #feed-message {
   margin-top: 6px;
+}
+
+/* Day 5: start screen, pause overlay and the sound toggle.
+   The overlays reuse the end-screen card look so the game has
+   one visual language from title to season's end. */
+#start-screen,
+#pause-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 43, 22, 0.45);
+}
+
+#start-screen[hidden],
+#pause-screen[hidden] {
+  display: none;
+}
+
+#start-card,
+#pause-card {
+  width: 420px;
+  max-width: calc(100vw - 48px);
+  padding: 28px;
+  text-align: center;
+  color: #1d2b16;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(29, 43, 22, 0.35);
+}
+
+#start-card h2,
+#pause-card h2 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: 0.5px;
+}
+
+#start-card p {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+#start-card .hint,
+#pause-card .hint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+#save-summary {
+  font-weight: 600;
+  opacity: 1;
+}
+
+#start-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#start-buttons button {
+  padding: 12px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: #3f8a37;
+  border: 1px solid #2f6b2a;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#start-buttons button:hover {
+  background: #35752f;
+}
+
+#start-buttons #continue-button {
+  color: #1d2b16;
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(29, 43, 22, 0.4);
+}
+
+#start-buttons #continue-button:hover {
+  background: #fff;
+}
+
+#sound-panel {
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+#sound-panel button {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #1d2b16;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(29, 43, 22, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#sound-panel button:hover {
+  background: #fff;
 }
